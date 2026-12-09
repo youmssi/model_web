@@ -2,6 +2,11 @@ import { NextResponse, type NextRequest } from "next/server"
 
 import { defaultLocale, locales } from "@/lib/i18n/config"
 
+/*
+ * Edge runtime: Cloudflare/OpenNext officially supports Edge middleware, while
+ * Next 16's proxy.ts convention is Node-only and still experimental on Workers.
+ */
+
 /**
  * Pick the best locale from the Accept-Language header,
  * falling back to the site default (French).
@@ -26,7 +31,7 @@ function getLocale(request: NextRequest): string {
   return defaultLocale
 }
 
-export function proxy(request: NextRequest) {
+export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   // Skip if the pathname already starts with a supported locale
@@ -41,5 +46,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next|.*\\..*).*)"],
+  matcher: ["/((?!api|_next|opengraph-image|.*\\..*).*)"],
 }

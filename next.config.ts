@@ -21,3 +21,7 @@ const withMDX = createMDX({
 })
 
 export default withMDX(nextConfig)
+
+// Lets `getCloudflareContext()` work in `next dev`; a no-op in production builds.
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare"
+initOpenNextCloudflareForDev()
