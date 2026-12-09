@@ -1,34 +1,27 @@
 import "server-only"
 
-import fs from "node:fs"
-import path from "node:path"
-
 import type { ComponentType } from "react"
-
-import matter from "gray-matter"
 
 import type { Locale } from "@/lib/i18n/config"
 
-import En01TheVision from "@/content/docs/en/01-the-vision.mdx"
-import En02HowItWorks from "@/content/docs/en/02-how-it-works.mdx"
-import En03DeveloperPact from "@/content/docs/en/03-the-developer-pact.mdx"
-import En04Actors from "@/content/docs/en/04-actors-and-responsibilities.mdx"
-import En05Framework from "@/content/docs/en/05-the-economic-framework.mdx"
-import En06Quality from "@/content/docs/en/06-quality-and-accountable-delivery.mdx"
-import En07Governance from "@/content/docs/en/07-governance-and-transparency.mdx"
-import En08Zones from "@/content/docs/en/08-market-zones-and-standards.mdx"
-import En09Join from "@/content/docs/en/09-join-the-model.mdx"
-import Fr01TheVision from "@/content/docs/fr/01-the-vision.mdx"
-import Fr02HowItWorks from "@/content/docs/fr/02-how-it-works.mdx"
-import Fr03DeveloperPact from "@/content/docs/fr/03-the-developer-pact.mdx"
-import Fr04Actors from "@/content/docs/fr/04-actors-and-responsibilities.mdx"
-import Fr05Framework from "@/content/docs/fr/05-the-economic-framework.mdx"
-import Fr06Quality from "@/content/docs/fr/06-quality-and-accountable-delivery.mdx"
-import Fr07Governance from "@/content/docs/fr/07-governance-and-transparency.mdx"
-import Fr08Zones from "@/content/docs/fr/08-market-zones-and-standards.mdx"
-import Fr09Join from "@/content/docs/fr/09-join-the-model.mdx"
-
-const CONTENT_DIR = path.join(process.cwd(), "content", "docs")
+import En01TheVision, { frontmatter as En01TheVisionMeta } from "@/content/docs/en/01-the-vision.mdx"
+import Fr01TheVision, { frontmatter as Fr01TheVisionMeta } from "@/content/docs/fr/01-the-vision.mdx"
+import En02HowItWorks, { frontmatter as En02HowItWorksMeta } from "@/content/docs/en/02-how-it-works.mdx"
+import Fr02HowItWorks, { frontmatter as Fr02HowItWorksMeta } from "@/content/docs/fr/02-how-it-works.mdx"
+import En03TheDeveloperPact, { frontmatter as En03TheDeveloperPactMeta } from "@/content/docs/en/03-the-developer-pact.mdx"
+import Fr03TheDeveloperPact, { frontmatter as Fr03TheDeveloperPactMeta } from "@/content/docs/fr/03-the-developer-pact.mdx"
+import En04ActorsAndResponsibilities, { frontmatter as En04ActorsAndResponsibilitiesMeta } from "@/content/docs/en/04-actors-and-responsibilities.mdx"
+import Fr04ActorsAndResponsibilities, { frontmatter as Fr04ActorsAndResponsibilitiesMeta } from "@/content/docs/fr/04-actors-and-responsibilities.mdx"
+import En05TheEconomicFramework, { frontmatter as En05TheEconomicFrameworkMeta } from "@/content/docs/en/05-the-economic-framework.mdx"
+import Fr05TheEconomicFramework, { frontmatter as Fr05TheEconomicFrameworkMeta } from "@/content/docs/fr/05-the-economic-framework.mdx"
+import En06QualityAndAccountableDelivery, { frontmatter as En06QualityAndAccountableDeliveryMeta } from "@/content/docs/en/06-quality-and-accountable-delivery.mdx"
+import Fr06QualityAndAccountableDelivery, { frontmatter as Fr06QualityAndAccountableDeliveryMeta } from "@/content/docs/fr/06-quality-and-accountable-delivery.mdx"
+import En07GovernanceAndTransparency, { frontmatter as En07GovernanceAndTransparencyMeta } from "@/content/docs/en/07-governance-and-transparency.mdx"
+import Fr07GovernanceAndTransparency, { frontmatter as Fr07GovernanceAndTransparencyMeta } from "@/content/docs/fr/07-governance-and-transparency.mdx"
+import En08MarketZonesAndStandards, { frontmatter as En08MarketZonesAndStandardsMeta } from "@/content/docs/en/08-market-zones-and-standards.mdx"
+import Fr08MarketZonesAndStandards, { frontmatter as Fr08MarketZonesAndStandardsMeta } from "@/content/docs/fr/08-market-zones-and-standards.mdx"
+import En09JoinTheModel, { frontmatter as En09JoinTheModelMeta } from "@/content/docs/en/09-join-the-model.mdx"
+import Fr09JoinTheModel, { frontmatter as Fr09JoinTheModelMeta } from "@/content/docs/fr/09-join-the-model.mdx"
 
 export interface DocMeta {
   slug: string
@@ -37,68 +30,75 @@ export interface DocMeta {
   order: number
 }
 
+interface DocEntry {
+  Content: ComponentType
+  meta: unknown
+}
+
 /**
  * Static registry of compiled MDX chapters, keyed by locale and slug.
- * Static imports keep the bundler happy and the set of chapters explicit.
+ *
+ * Both the component and its frontmatter come from the compiled module, so
+ * nothing here touches the filesystem. That matters on Cloudflare Workers and
+ * other serverless runtimes, where the content directory is not readable at
+ * request time — reading it there silently yielded an empty chapter list.
  */
-const docRegistry: Record<Locale, Record<string, ComponentType>> = {
+const docRegistry: Record<Locale, Record<string, DocEntry>> = {
   en: {
-    "01-the-vision": En01TheVision,
-    "02-how-it-works": En02HowItWorks,
-    "03-the-developer-pact": En03DeveloperPact,
-    "04-actors-and-responsibilities": En04Actors,
-    "05-the-economic-framework": En05Framework,
-    "06-quality-and-accountable-delivery": En06Quality,
-    "07-governance-and-transparency": En07Governance,
-    "08-market-zones-and-standards": En08Zones,
-    "09-join-the-model": En09Join,
+    "01-the-vision": { Content: En01TheVision, meta: En01TheVisionMeta },
+    "02-how-it-works": { Content: En02HowItWorks, meta: En02HowItWorksMeta },
+    "03-the-developer-pact": { Content: En03TheDeveloperPact, meta: En03TheDeveloperPactMeta },
+    "04-actors-and-responsibilities": { Content: En04ActorsAndResponsibilities, meta: En04ActorsAndResponsibilitiesMeta },
+    "05-the-economic-framework": { Content: En05TheEconomicFramework, meta: En05TheEconomicFrameworkMeta },
+    "06-quality-and-accountable-delivery": { Content: En06QualityAndAccountableDelivery, meta: En06QualityAndAccountableDeliveryMeta },
+    "07-governance-and-transparency": { Content: En07GovernanceAndTransparency, meta: En07GovernanceAndTransparencyMeta },
+    "08-market-zones-and-standards": { Content: En08MarketZonesAndStandards, meta: En08MarketZonesAndStandardsMeta },
+    "09-join-the-model": { Content: En09JoinTheModel, meta: En09JoinTheModelMeta },
   },
   fr: {
-    "01-the-vision": Fr01TheVision,
-    "02-how-it-works": Fr02HowItWorks,
-    "03-the-developer-pact": Fr03DeveloperPact,
-    "04-actors-and-responsibilities": Fr04Actors,
-    "05-the-economic-framework": Fr05Framework,
-    "06-quality-and-accountable-delivery": Fr06Quality,
-    "07-governance-and-transparency": Fr07Governance,
-    "08-market-zones-and-standards": Fr08Zones,
-    "09-join-the-model": Fr09Join,
+    "01-the-vision": { Content: Fr01TheVision, meta: Fr01TheVisionMeta },
+    "02-how-it-works": { Content: Fr02HowItWorks, meta: Fr02HowItWorksMeta },
+    "03-the-developer-pact": { Content: Fr03TheDeveloperPact, meta: Fr03TheDeveloperPactMeta },
+    "04-actors-and-responsibilities": { Content: Fr04ActorsAndResponsibilities, meta: Fr04ActorsAndResponsibilitiesMeta },
+    "05-the-economic-framework": { Content: Fr05TheEconomicFramework, meta: Fr05TheEconomicFrameworkMeta },
+    "06-quality-and-accountable-delivery": { Content: Fr06QualityAndAccountableDelivery, meta: Fr06QualityAndAccountableDeliveryMeta },
+    "07-governance-and-transparency": { Content: Fr07GovernanceAndTransparency, meta: Fr07GovernanceAndTransparencyMeta },
+    "08-market-zones-and-standards": { Content: Fr08MarketZonesAndStandards, meta: Fr08MarketZonesAndStandardsMeta },
+    "09-join-the-model": { Content: Fr09JoinTheModel, meta: Fr09JoinTheModelMeta },
   },
 }
 
-/** The compiled MDX component for a chapter, or undefined if it doesn't exist. */
+/** Normalise a raw MDX frontmatter object into a DocMeta. */
+function toDocMeta(slug: string, raw: unknown): DocMeta {
+  const data = (raw ?? {}) as Record<string, unknown>
+  return {
+    slug,
+    title: typeof data.title === "string" ? data.title : slug,
+    description: typeof data.description === "string" ? data.description : "",
+    order: typeof data.order === "number" ? data.order : 99,
+  }
+}
+
+/** The compiled MDX component for a chapter, or undefined if it does not exist. */
 export function loadDoc(locale: Locale, slug: string): ComponentType | undefined {
-  return docRegistry[locale]?.[slug]
+  return docRegistry[locale]?.[slug]?.Content
 }
 
 export function getDocSlugs(locale: Locale): string[] {
-  const dir = path.join(CONTENT_DIR, locale)
-  if (!fs.existsSync(dir)) return []
-  return fs
-    .readdirSync(dir)
-    .filter((file) => file.endsWith(".mdx"))
-    .map((file) => file.replace(/\.mdx$/, ""))
+  return getDocList(locale).map((doc) => doc.slug)
 }
 
 /** Ordered chapter list for the current locale, from MDX frontmatter. */
 export function getDocList(locale: Locale): DocMeta[] {
-  return getDocSlugs(locale)
-    .map((slug) => {
-      const raw = fs.readFileSync(path.join(CONTENT_DIR, locale, `${slug}.mdx`), "utf8")
-      const { data } = matter(raw)
-      return {
-        slug,
-        title: typeof data.title === "string" ? data.title : slug,
-        description: typeof data.description === "string" ? data.description : "",
-        order: typeof data.order === "number" ? data.order : 99,
-      } satisfies DocMeta
-    })
+  return Object.entries(docRegistry[locale] ?? {})
+    .map(([slug, entry]) => toDocMeta(slug, entry.meta))
     .sort((a, b) => a.order - b.order)
 }
 
 /** Frontmatter metadata for a single chapter. */
 export function getDocMeta(locale: Locale, slug: string): DocMeta | undefined {
-  return getDocList(locale).find((doc) => doc.slug === slug)
+  const entry = docRegistry[locale]?.[slug]
+  return entry ? toDocMeta(slug, entry.meta) : undefined
 }
 
 /** Neighbouring chapters for prev/next navigation. */
